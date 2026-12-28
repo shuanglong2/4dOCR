@@ -26,52 +26,6 @@ pub fn ddddocr_classification_cuda(device_id: i32) -> anyhow::Result<Ddddocr<'st
     )
 }
 
-/// 使用旧模型初始化内容识别。
-#[cfg(feature = "inline-model")]
-pub fn ddddocr_classification_old() -> anyhow::Result<Ddddocr<'static>> {
-    Ddddocr::new(
-        include_bytes!("../model/common_old.onnx"),
-        serde_json::from_str(include_str!("../model/common_old.json")).unwrap(),
-    )
-}
-
-/// 使用旧模型初始化内容识别。
-#[cfg(not(feature = "inline-model"))]
-pub fn ddddocr_classification_old() -> anyhow::Result<Ddddocr<'static>> {
-    Ddddocr::new(
-        std::fs::read("model/common_old.onnx")?,
-        serde_json::from_str(&std::fs::read_to_string("model/common_old.json")?)?,
-    )
-}
-
-/// 使用旧模型初始化内容识别。
-#[cfg(feature = "cuda")]
-pub fn ddddocr_classification_old_cuda(device_id: i32) -> anyhow::Result<Ddddocr<'static>> {
-    Ddddocr::new_cuda(
-        include_bytes!("../model/common_old.onnx"),
-        serde_json::from_str(include_str!("../model/common_old.json")).unwrap(),
-        device_id,
-    )
-}
-
-/// 初始化目标检测。
-#[cfg(feature = "inline-model")]
-pub fn ddddocr_detection() -> anyhow::Result<Ddddocr<'static>> {
-    Ddddocr::new_model(include_bytes!("../model/common_det.onnx"))
-}
-
-/// 初始化目标检测。
-#[cfg(not(feature = "inline-model"))]
-pub fn ddddocr_detection() -> anyhow::Result<Ddddocr<'static>> {
-    Ddddocr::new_model(std::fs::read("model/common_det.onnx")?)
-}
-
-/// 初始化目标检测。
-#[cfg(feature = "cuda")]
-pub fn ddddocr_detection_cuda(device_id: i32) -> anyhow::Result<Ddddocr<'static>> {
-    Ddddocr::new_model_cuda(include_bytes!("../model/common_det.onnx"), device_id)
-}
-
 /// 滑块匹配。
 pub fn slide_match<I1, I2>(target_image: I1, background_image: I2) -> anyhow::Result<SlideBBox>
 where
@@ -317,11 +271,8 @@ pub fn is_diy<MODEL>(model: MODEL) -> bool
 where
     MODEL: AsRef<[u8]>,
 {
-    // 比较 common.onnx 和 common_old.onnx 的 sha256
     let sha256 = sha256::digest(model.as_ref());
-
     sha256 != "33b5cd351ee94e73a6bf8fa18c415ed8b819b3ffd342e267c30d8ad8334e34e8"
-        && sha256 != "b8f2ad9cbc1f2e3922a6cb9459e30824e7e2467f3fb4fd61420640e34ea0bf68"
 }
 
 /// 将图片的透明部分用白色填充。
@@ -2067,127 +2018,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn classification_old() {
-        let ddddocr = ddddocr_classification_old().unwrap();
-
-        println!(
-            "{}",
-            ddddocr.classification(read_image("image/1.png")).unwrap()
-        );
-
-        println!(
-            "{}",
-            ddddocr.classification(read_image("image/2.png")).unwrap()
-        );
-
-        println!(
-            "{}",
-            ddddocr.classification(read_image("image/3.png")).unwrap()
-        );
-
-        println!(
-            "{}",
-            ddddocr.classification(read_image("image/4.png")).unwrap()
-        );
-    }
-
-    #[test]
-    fn classification_bbox() {
-        let input = read_image("image/6.jpg");
-        let ddddocr = ddddocr_detection().unwrap();
-        let result = ddddocr.detection(input.clone()).unwrap();
-        let ddddocr = ddddocr_classification().unwrap();
-        let result = ddddocr.classification_bbox(input, &result).unwrap();
-
-        println!("{:?}", result);
-    }
-
-    #[test]
-    fn detection() {
-        let ddddocr = ddddocr_detection().unwrap();
-        let input = read_image("image/5.jpg");
-        let result = ddddocr.detection(input.clone()).unwrap();
-
-        println!("{:?}", result);
-
-        // 绘制红框
-        let mut image = image::load_from_memory(&input).unwrap().to_rgb8();
-
-        for v in result {
-            for i in v.x1..=v.x2 {
-                image[(i, v.y1)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-
-            for i in v.x1..=v.x2 {
-                image[(i, v.y2)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-
-            for i in v.y1..=v.y2 {
-                image[(v.x1, i)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-
-            for i in v.y1..=v.y2 {
-                image[(v.x2, i)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-        }
-
-        image.save("./output1.jpg").unwrap();
-
-        let input = read_image("image/6.jpg");
-        let result = ddddocr.detection(input.clone()).unwrap();
-
-        println!("{:?}", result);
-
-        // 绘制红框
-        let mut image = image::load_from_memory(&input).unwrap().to_rgb8();
-
-        for v in result {
-            for i in v.x1..=v.x2 {
-                image[(i, v.y1)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-
-            for i in v.x1..=v.x2 {
-                image[(i, v.y2)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-
-            for i in v.y1..=v.y2 {
-                image[(v.x1, i)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-
-            for i in v.y1..=v.y2 {
-                image[(v.x2, i)] = *image::Rgb::from_slice(&[237, 28, 36]);
-            }
-        }
-
-        image.save("./output2.jpg").unwrap();
-    }
-
-    #[test]
-    fn slide_match() {
-        let result =
-            crate::slide_match(read_image("image/hk.png"), read_image("image/bg.png")).unwrap();
-
-        println!("{:?}", result);
-
-        let result =
-            crate::slide_match(read_image("image/a.png"), read_image("image/b.png")).unwrap();
-
-        println!("{:?}", result);
-
-        let result =
-            crate::simple_slide_match(read_image("image/a.png"), read_image("image/b.png"))
-                .unwrap();
-
-        println!("{:?}", result);
-    }
-
-    #[test]
-    fn comparison_match() {
-        let result =
-            crate::slide_comparison(read_image("image/c.jpg"), read_image("image/d.jpg")).unwrap();
-        println!("{:?}", result);
-    }
 
     #[test]
     fn info() {

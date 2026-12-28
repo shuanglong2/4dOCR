@@ -1,79 +1,33 @@
 [package]
-name = "ddddocr"
+name = "ocr"
 version = "1.0.0"
 edition = "2021"
 
+[[bin]]
+name = "OCR"
+path = "src/main.rs"
+
 [features]
 default = ["inline-model", "download-binaries"]
-
-# 编译 main 的时候，是否内联模型
 inline-model = []
-
-# cuda 支持
 cuda = ["ort/cuda"]
-
-# 动态链接
 load-dynamic = ["ort/load-dynamic"]
-
-# 自动下载动态链接或静态库，取决于 load-dynamic
 download-binaries = ["ort/download-binaries"]
 
 [dependencies]
-# 推理与数值计算，删除 Windows DML 以增加兼容性
 ort = { git = "https://github.com/86maid/ort.git", default-features = false, features = [
   "ndarray",
   "half",
   "copy-dylibs",
 ] }
 ndarray = "0.15"
-
-# 静态变量
 lazy_static = "1.5.0"
-
-# 序列化 / 反序列化
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-
-# 错误处理
 anyhow = "1.0"
-
-# 图像处理
 image = "0.25"
 imageproc = "0.25.0"
-
-# 加密 / 哈希
 sha256 = "1.6"
 base64 = "0.22"
-
-# web 框架
-salvo = { version = "0.85", features = [
-  "oapi",
-  "anyhow",
-  "rustls",
-  "acme",
-  "logging",
-] }
-salvo_extra = { version = "0.85.0", default-features = false, features = [
-  "logging",
-] }
-
-# 日志
-tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
-tracing = "0.1.41"
-
-# 命令行参数
 clap = { version = "4.5", features = ["derive"] }
-
-# 异步运行时
-tokio = { version = "1.48", features = ["full"] }
-
-# 缓存
-lru = "0.16"
-bytes = "1.11"
-async-trait = "0.1"
-
-# ansi
-enable-ansi-support = "0.3"
-
-# mcp
-rmcp = { version = "0.12.0", features = ["server"] }
+interprocess = "2"

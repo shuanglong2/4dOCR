@@ -1,6 +1,23 @@
 # 简介
 [中文](./README.md) | [English](./README_EN.md)
 
+本仓库产出独立的 `OCR.exe`. 调用方用 named pipe 通信, 不需要依赖本仓库源码.
+
+启动: `OCR.exe --pipe <name>`
+
+帧格式: 4 字节小端长度 + UTF-8 JSON.
+
+请求:
+- `{"op":"ping"}`
+- `{"op":"recognize","image":"<base64>","charset":"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"}`
+
+`charset` 可省略, 默认数字和大写字母.
+
+响应:
+- `{"ok":true}`
+- `{"ok":true,"text":"AB12"}`
+- `{"ok":false,"error":"..."}`
+
 ddddocr rust 版本。  
 
 ocr_api_server rust 版本。
