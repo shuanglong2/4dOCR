@@ -39,3 +39,4 @@ sha256 = "1.6"
 base64 = "0.22"
 clap = { version = "4.5", features = ["derive"] }
 interprocess = "2"
+tiny_http = "0.12"

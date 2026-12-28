@@ -1,9 +1,9 @@
 # 简介
 [中文](./README.md) | [English](./README_EN.md)
 
-本仓库产出独立的 `OCR.exe`. 调用方用 named pipe 通信, 不需要依赖本仓库源码.
+本仓库产出独立的 OCR 程序. 本机调用方用 named pipe 通信. 服务器模式用 HTTP, 请求头带 `X-Token`.
 
-启动: `OCR.exe --pipe <name>`
+本机启动: `OCR.exe --pipe <name>`
 
 帧格式: 4 字节小端长度 + UTF-8 JSON.
 
@@ -13,6 +13,13 @@
 - `{"op":"shutdown"}`
 
 `charset` 可省略, 默认数字和大写字母. `shutdown` 会在回复后结束进程.
+
+服务器启动: `OCR --listen 0.0.0.0:17891 --token-file token`
+
+HTTP:
+- `GET /ping` 或 `POST /ping`
+- `POST /recognize`, JSON 与管道识别请求相同
+- 每个请求都要带请求头 `X-Token`
 
 响应:
 - `{"ok":true}`

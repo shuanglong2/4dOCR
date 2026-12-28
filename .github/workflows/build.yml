@@ -10,7 +10,7 @@ permissions:
   actions: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -59,8 +59,56 @@ jobs:
           path: dist
           if-no-files-found: error
 
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.101.0"
+          components: rustfmt, clippy
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v2-linux-x64-ocr-lto
+          cache-all-crates: true
+
+      - name: format
+        run: cargo fmt --all -- --check
+
+      - name: lockfile
+        run: cargo generate-lockfile
+
+      - name: clippy
+        env:
+          CARGO_TERM_COLOR: always
+        run: cargo clippy --release --target x86_64-unknown-linux-gnu --all-targets -- --no-deps
+
+      - name: release
+        env:
+          CARGO_TERM_COLOR: always
+        run: cargo build --release --target x86_64-unknown-linux-gnu
+
+      - name: stage
+        run: |
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-gnu/release/OCR dist/OCR
+          if [ -f target/x86_64-unknown-linux-gnu/release/libonnxruntime.so ]; then
+            cp target/x86_64-unknown-linux-gnu/release/libonnxruntime.so dist/libonnxruntime.so
+          fi
+          ls -l dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ocr-linux-x64
+          path: dist
+          if-no-files-found: error
+
   release-cache:
-    needs: build
+    needs: [windows, linux]
     if: success()
     runs-on: ubuntu-latest
     steps:
@@ -80,7 +128,9 @@ jobs:
 
           def family(key):
               if "win-x64-ocr" in key:
-                  return "cargo"
+                  return "win"
+              if "linux-x64-ocr" in key:
+                  return "linux"
               return key
 
           groups = defaultdict(list)
