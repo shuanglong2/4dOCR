@@ -53,51 +53,71 @@ fn main() {
 
     for conn in listener.incoming() {
         match conn {
-            Ok(stream) => {
-                if let Err(err) = serve(stream) {
-                    eprintln!("OCR client error: {err}");
-                }
-            }
+            Ok(stream) => match serve(stream) {
+                Ok(true) => break,
+                Ok(false) => {}
+                Err(err) => eprintln!("OCR client error: {err}"),
+            },
             Err(err) => eprintln!("OCR accept error: {err}"),
         }
     }
 }
 
-fn serve(mut stream: Stream) -> std::io::Result<()> {
+fn serve(mut stream: Stream) -> std::io::Result<bool> {
     loop {
         let payload = match read_frame(&mut stream) {
             Ok(payload) => payload,
-            Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(()),
+            Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(false),
             Err(err) => return Err(err),
         };
-        let response = handle(&payload);
+        let (response, stop) = handle(&payload);
         write_frame(&mut stream, &response)?;
+        if stop {
+            return Ok(true);
+        }
     }
 }
 
-fn handle(payload: &[u8]) -> Vec<u8> {
+fn handle(payload: &[u8]) -> (Vec<u8>, bool) {
     let request: Request = match serde_json::from_slice(payload) {
         Ok(request) => request,
         Err(err) => {
-            return encode(&Response {
-                ok: false,
-                text: None,
-                error: Some(format!("invalid request: {err}")),
-            });
+            return (
+                encode(&Response {
+                    ok: false,
+                    text: None,
+                    error: Some(format!("invalid request: {err}")),
+                }),
+                false,
+            );
         }
     };
     match request.op.as_str() {
-        "ping" => encode(&Response {
-            ok: true,
-            text: None,
-            error: None,
-        }),
-        "recognize" => encode(&recognize(request)),
-        other => encode(&Response {
-            ok: false,
-            text: None,
-            error: Some(format!("unknown op: {other}")),
-        }),
+        "ping" => (
+            encode(&Response {
+                ok: true,
+                text: None,
+                error: None,
+            }),
+            false,
+        ),
+        "recognize" => (encode(&recognize(request)), false),
+        "shutdown" => (
+            encode(&Response {
+                ok: true,
+                text: None,
+                error: None,
+            }),
+            true,
+        ),
+        other => (
+            encode(&Response {
+                ok: false,
+                text: None,
+                error: Some(format!("unknown op: {other}")),
+            }),
+            false,
+        ),
     }
 }
 

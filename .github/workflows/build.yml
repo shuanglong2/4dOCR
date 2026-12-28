@@ -24,7 +24,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: v1-win-x64-ocr
+          prefix-key: v2-win-x64-ocr-lto
           cache-all-crates: true
 
       - name: format

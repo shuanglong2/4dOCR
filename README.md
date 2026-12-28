@@ -10,8 +10,9 @@
 请求:
 - `{"op":"ping"}`
 - `{"op":"recognize","image":"<base64>","charset":"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"}`
+- `{"op":"shutdown"}`
 
-`charset` 可省略, 默认数字和大写字母.
+`charset` 可省略, 默认数字和大写字母. `shutdown` 会在回复后结束进程.
 
 响应:
 - `{"ok":true}`
