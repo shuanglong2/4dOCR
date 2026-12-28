@@ -2018,7 +2018,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn info() {
         println!(

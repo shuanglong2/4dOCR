@@ -131,8 +131,7 @@ fn recognize(request: Request) -> Response {
             false,
             None,
             Some(CharsetRange::from(charset.as_str())),
-        )
-    {
+        ) {
         Ok(mut result) => {
             let text: String = result
                 .get_text()
